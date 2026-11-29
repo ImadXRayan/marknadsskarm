@@ -22,13 +22,17 @@
   #clock{text-align:right;line-height:1.05}
   #time{font-size:40px;font-weight:700;letter-spacing:-1px}
   #date{font-size:16px;opacity:.85;text-transform:capitalize}
-  main{position:absolute;z-index:2;top:74px;left:14px;right:14px;bottom:62px}
-  .slide{position:absolute;inset:0;border-radius:22px;overflow:hidden;background:rgba(10,8,30,.55);
-     box-shadow:0 10px 40px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.12);
+  main{position:absolute;z-index:2;top:74px;left:14px;right:14px;bottom:60px}
+  .slide{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:12px;
      opacity:0;transform:translateX(60px) scale(.96);transition:opacity .8s,transform .8s cubic-bezier(.2,.9,.3,1.2);pointer-events:none}
   .slide.on{opacity:1;transform:none;pointer-events:auto}
   .slide.off{opacity:0;transform:translateX(-60px) scale(.96)}
   iframe{border:0;width:100%;height:100%;display:block}
+  /* en stor ruta per kurs; widgeten förstoras 1.45x så siffrorna syns på 7" */
+  .tile{position:relative;overflow:hidden;border-radius:18px;background:rgba(10,8,30,.55);
+     box-shadow:0 8px 28px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.14);animation:tileIn .6s backwards}
+  @keyframes tileIn{0%{transform:scale(.6) rotate(-4deg);opacity:0}100%{transform:none;opacity:1}}
+  .tile iframe{position:absolute;top:calc(50% - 92px);left:10px;width:calc((100% - 20px)/1.45);height:140px;transform:scale(1.45);transform-origin:0 0}
   #dots{position:absolute;z-index:3;bottom:44px;left:0;right:0;display:flex;justify-content:center;gap:8px}
   .dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.35);transition:all .4s}
   .dot.on{width:28px;border-radius:6px;background:#fff}
@@ -70,11 +74,21 @@ function overview(s){return tv('market-overview',{colorTheme:'dark',dateRange:'1
   tabs:[{title:s.name,symbols:s.syms.map(function(x){return{s:x[0],d:x[1]}})}]});}
 
 var main=document.getElementById('main'),dots=document.getElementById('dots'),els=[];
-SLIDES.forEach(function(s,i){
-  var d=document.createElement('div');d.className='slide';
-  var f=document.createElement('iframe');f.src=overview(s);d.appendChild(f);main.appendChild(d);els.push(d);
+SLIDES.forEach(function(s){
+  s.syms=s.syms.slice(0,6); // 6 rutor per sida (3x2) så allt får plats
+  var d=document.createElement('div');d.className='slide';main.appendChild(d);els.push(d);
   var dot=document.createElement('div');dot.className='dot';dots.appendChild(dot);
 });
+// bara aktuell sida har widgets laddade (sparar minne på Hubben)
+function fill(i){
+  var d=els[i];d.innerHTML='';
+  SLIDES[i].syms.forEach(function(x,k){
+    var t=document.createElement('div');t.className='tile';t.style.animationDelay=(k*0.08)+'s';
+    var f=document.createElement('iframe');f.scrolling='no';
+    f.src=tv('single-quote',{symbol:x[0],width:'100%',isTransparent:true,colorTheme:'dark',locale:'sv'});
+    t.appendChild(f);d.appendChild(t);
+  });
+}
 var tapeSyms=[];SLIDES.forEach(function(s){s.syms.slice(0,3).forEach(function(x){tapeSyms.push({proName:x[0],title:x[1]})})});
 document.getElementById('tapeFrame').src=tv('ticker-tape',{symbols:tapeSyms,showSymbolLogo:true,colorTheme:'dark',isTransparent:true,displayMode:'adaptive',locale:'sv'});
 
@@ -88,8 +102,9 @@ function spawnFloats(chars){
     setTimeout(function(){e.remove()},dur*1000);},i*SEC*1000/9);})(i);}
 }
 function show(n){
-  if(cur>=0){els[cur].className='slide off';dots.children[cur].className='dot';}
-  cur=n;var s=SLIDES[n];els[n].className='slide on';dots.children[n].className='dot on';
+  if(cur>=0){var old=els[cur];old.className='slide off';dots.children[cur].className='dot';
+    setTimeout(function(){if(old.className.indexOf('on')<0)old.innerHTML=''},900);}
+  fill(n);cur=n;var s=SLIDES[n];els[n].className='slide on';dots.children[n].className='dot on';
   document.documentElement.style.setProperty('--c1',s.c1);document.documentElement.style.setProperty('--c2',s.c2);
   var t=document.getElementById('title');t.classList.remove('pop');void t.offsetWidth;t.classList.add('pop');
   document.getElementById('emoji').textContent=s.emoji;document.getElementById('name').textContent=s.name;
