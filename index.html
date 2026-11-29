@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="sv"><head><meta charset="utf-8"><title>Marknadsskärm</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{--c1:#ff5f6d;--c2:#ffc371;--fg:#fff}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;color:var(--fg);font-family:"Google Sans",Roboto,"Segoe UI",sans-serif;background:#120a2a}
+  /* rörlig färgbakgrund som byter tema per sida */
+  #bg{position:fixed;inset:-20%;background:radial-gradient(40% 50% at 20% 30%,var(--c1),transparent 70%),
+      radial-gradient(45% 55% at 80% 70%,var(--c2),transparent 70%),#120a2a;filter:blur(30px);opacity:.75;
+      animation:drift 18s ease-in-out infinite alternate;transition:background 1.5s}
+  @keyframes drift{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(4%,-3%) rotate(8deg)}100%{transform:translate(-4%,3%) rotate(-6deg)}}
+  /* svävande symboler */
+  .float{position:fixed;bottom:-60px;font-size:34px;opacity:.55;animation:rise linear infinite;pointer-events:none;z-index:1}
+  @keyframes rise{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(-760px) rotate(360deg)}}
+  header{position:relative;z-index:3;height:74px;display:flex;align-items:center;justify-content:space-between;padding:0 26px}
+  #title{display:flex;align-items:center;gap:14px;font-size:34px;font-weight:700;text-shadow:0 3px 12px rgba(0,0,0,.35)}
+  #emoji{font-size:44px;display:inline-block;animation:bounce 1.6s ease-in-out infinite}
+  @keyframes bounce{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-8px) rotate(6deg)}}
+  #title.pop{animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+  #clock{text-align:right;line-height:1.05}
+  #time{font-size:40px;font-weight:700;letter-spacing:-1px}
+  #date{font-size:16px;opacity:.85;text-transform:capitalize}
+  main{position:absolute;z-index:2;top:74px;left:14px;right:14px;bottom:62px}
+  .slide{position:absolute;inset:0;border-radius:22px;overflow:hidden;background:rgba(10,8,30,.55);
+     box-shadow:0 10px 40px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.12);
+     opacity:0;transform:translateX(60px) scale(.96);transition:opacity .8s,transform .8s cubic-bezier(.2,.9,.3,1.2);pointer-events:none}
+  .slide.on{opacity:1;transform:none;pointer-events:auto}
+  .slide.off{opacity:0;transform:translateX(-60px) scale(.96)}
+  iframe{border:0;width:100%;height:100%;display:block}
+  #dots{position:absolute;z-index:3;bottom:44px;left:0;right:0;display:flex;justify-content:center;gap:8px}
+  .dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.35);transition:all .4s}
+  .dot.on{width:28px;border-radius:6px;background:#fff}
+  #bar{position:absolute;z-index:3;bottom:40px;left:0;height:3px;background:linear-gradient(90deg,var(--c1),var(--c2));width:0}
+  #tape{position:absolute;z-index:3;left:0;right:0;bottom:0;height:40px;background:rgba(0,0,0,.35)}
+</style></head><body>
+<div id="bg"></div>
+<header><div id="title"><span id="emoji">🚀</span><span id="name"></span></div>
+  <div id="clock"><div id="time"></div><div id="date"></div></div></header>
+<main id="main"></main>
+<div id="bar"></div><div id="dots"></div>
+<div id="tape"><iframe id="tapeFrame" scrolling="no"></iframe></div>
+<script>
+var SEC = 25; // sekunder per sida
+var SLIDES = [
+  {name:'Krypto', emoji:'🪙', c1:'#f7931a', c2:'#8a2be2', floats:'₿Ξ🪙💎🚀', syms:[
+    ['BINANCE:BTCUSDT','Bitcoin'],['BINANCE:ETHUSDT','Ethereum'],['BINANCE:SOLUSDT','Solana'],
+    ['BINANCE:XRPUSDT','XRP'],['BINANCE:BNBUSDT','BNB'],['BINANCE:DOGEUSDT','Dogecoin'],['BINANCE:ADAUSDT','Cardano']]},
+  {name:'Index – USA & Sverige', emoji:'📈', c1:'#00c9ff', c2:'#92fe9d', floats:'📈🇺🇸🇸🇪📊⭐', syms:[
+    ['OMXSTO:OMXS30','OMXS30'],['OMXSTO:OMXSPI','OMX Stockholm PI'],['FOREXCOM:SPXUSD','S&P 500'],
+    ['FOREXCOM:NSXUSD','Nasdaq 100'],['FOREXCOM:DJI','Dow Jones'],['TVC:RUT','Russell 2000']]},
+  {name:'Kända aktier', emoji:'🏆', c1:'#fc466b', c2:'#3f5efb', floats:'🍎🚗💻🛒🏆', syms:[
+    ['NASDAQ:NVDA','Nvidia'],['NASDAQ:AAPL','Apple'],['NASDAQ:MSFT','Microsoft'],['NASDAQ:TSLA','Tesla'],
+    ['NASDAQ:AMZN','Amazon'],['OMXSTO:VOLV_B','Volvo B'],['OMXSTO:ERIC_B','Ericsson B'],['OMXSTO:INVE_B','Investor B']]},
+  {name:'Kronan mot världen', emoji:'💱', c1:'#11998e', c2:'#f9d423', floats:'💵💶💷🇸🇪💱', syms:[
+    ['FX_IDC:USDSEK','USD/SEK'],['FX_IDC:EURSEK','EUR/SEK'],['FX_IDC:GBPSEK','GBP/SEK'],
+    ['FX_IDC:NOKSEK','NOK/SEK'],['FX_IDC:DKKSEK','DKK/SEK'],['FX:EURUSD','EUR/USD']]},
+  {name:'Guld, silver & råvaror', emoji:'🥇', c1:'#f8b500', c2:'#c0c0c0', floats:'🥇🥈💰🛢️✨', syms:[
+    ['OANDA:XAUUSD','Guld'],['OANDA:XAGUSD','Silver'],['OANDA:XPTUSD','Platina'],
+    ['OANDA:XCUUSD','Koppar'],['TVC:UKOIL','Brent-olja'],['TVC:USOIL','WTI-olja']]}
+];
+function tv(kind,cfg){return 'https://www.tradingview-widget.com/embed-widget/'+kind+'/?locale=sv#'+encodeURIComponent(JSON.stringify(cfg));}
+function overview(s){return tv('market-overview',{colorTheme:'dark',dateRange:'1D',showChart:true,locale:'sv',width:'100%',height:'100%',
+  isTransparent:true,showSymbolLogo:true,showFloatingTooltip:false,
+  plotLineColorGrowing:'rgba(0,255,163,1)',plotLineColorFalling:'rgba(255,77,109,1)',gridLineColor:'rgba(0,0,0,0)',
+  belowLineFillColorGrowing:'rgba(0,255,163,.18)',belowLineFillColorFalling:'rgba(255,77,109,.18)',
+  belowLineFillColorGrowingBottom:'rgba(0,255,163,0)',belowLineFillColorFallingBottom:'rgba(255,77,109,0)',
+  symbolActiveColor:'rgba(255,255,255,.12)',
+  tabs:[{title:s.name,symbols:s.syms.map(function(x){return{s:x[0],d:x[1]}})}]});}
+
+var main=document.getElementById('main'),dots=document.getElementById('dots'),els=[];
+SLIDES.forEach(function(s,i){
+  var d=document.createElement('div');d.className='slide';
+  var f=document.createElement('iframe');f.src=overview(s);d.appendChild(f);main.appendChild(d);els.push(d);
+  var dot=document.createElement('div');dot.className='dot';dots.appendChild(dot);
+});
+var tapeSyms=[];SLIDES.forEach(function(s){s.syms.slice(0,3).forEach(function(x){tapeSyms.push({proName:x[0],title:x[1]})})});
+document.getElementById('tapeFrame').src=tv('ticker-tape',{symbols:tapeSyms,showSymbolLogo:true,colorTheme:'dark',isTransparent:true,displayMode:'adaptive',locale:'sv'});
+
+var cur=-1,floatTimer=null;
+function spawnFloats(chars){
+  var a=Array.from(chars);
+  for(var i=0;i<9;i++){(function(i){setTimeout(function(){
+    var e=document.createElement('div');e.className='float';e.textContent=a[i%a.length];
+    e.style.left=(5+Math.random()*90)+'%';var dur=9+Math.random()*8;e.style.animationDuration=dur+'s';
+    e.style.fontSize=(22+Math.random()*26)+'px';document.body.appendChild(e);
+    setTimeout(function(){e.remove()},dur*1000);},i*SEC*1000/9);})(i);}
+}
+function show(n){
+  if(cur>=0){els[cur].className='slide off';dots.children[cur].className='dot';}
+  cur=n;var s=SLIDES[n];els[n].className='slide on';dots.children[n].className='dot on';
+  document.documentElement.style.setProperty('--c1',s.c1);document.documentElement.style.setProperty('--c2',s.c2);
+  var t=document.getElementById('title');t.classList.remove('pop');void t.offsetWidth;t.classList.add('pop');
+  document.getElementById('emoji').textContent=s.emoji;document.getElementById('name').textContent=s.name;
+  var bar=document.getElementById('bar');bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;
+  bar.style.transition='width '+SEC+'s linear';bar.style.width='100%';
+  spawnFloats(s.floats);
+}
+show(0);setInterval(function(){show((cur+1)%SLIDES.length)},SEC*1000);
+// tryck på skärmen = nästa sida
+document.addEventListener('click',function(){show((cur+1)%SLIDES.length)});
+
+var D=['söndag','måndag','tisdag','onsdag','torsdag','fredag','lördag'],M=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+function p(n){return(n<10?'0':'')+n}
+function sweNow(){ // svensk tid även om enheten står i UTC
+  var n=new Date(),u=n.getTime()+n.getTimezoneOffset()*6e4,y=n.getUTCFullYear();
+  var s=Date.UTC(y,2,31-new Date(Date.UTC(y,2,31)).getUTCDay(),1),e=Date.UTC(y,9,31-new Date(Date.UTC(y,9,31)).getUTCDay(),1);
+  return new Date(u+((n.getTime()>=s&&n.getTime()<e)?2:1)*36e5);
+}
+function tick(){var d=sweNow();document.getElementById('time').textContent=p(d.getHours())+':'+p(d.getMinutes());
+  document.getElementById('date').textContent=D[d.getDay()]+' '+d.getDate()+' '+M[d.getMonth()];}
+tick();setInterval(tick,1000);
+// ladda om varje natt kl 04 så att sidan hålls fräsch
+setInterval(function(){var d=sweNow();if(d.getHours()===4&&d.getMinutes()===0)location.reload()},60000);
+</script></body></html>
