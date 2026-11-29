@@ -32,7 +32,7 @@
      box-shadow:0 6px 20px rgba(60,40,120,.15);border-top:6px solid var(--c1);animation:tileIn .6s backwards}
   @keyframes tileIn{0%{transform:scale(.6) rotate(-4deg);opacity:0}100%{transform:none;opacity:1}}
   /* TradingView "single-quote": bara pris, ingen graf. Förstoras 1.2x */
-  .tile iframe{position:absolute;border:0;top:calc(50% - 84px);left:8px;width:calc((100% - 16px)/1.5);height:110px;transform:scale(1.5);transform-origin:0 0}
+  .tile iframe{position:absolute;border:0;top:10px;left:6px;width:calc((100% - 12px)/1.1);height:200px;transform:scale(1.1);transform-origin:0 0}
   #foot{height:22px;display:flex;align-items:center;gap:8px}
   #dots{display:flex;gap:6px}
   .dot{width:8px;height:8px;border-radius:50%;background:rgba(29,35,64,.2);transition:all .4s}
@@ -92,7 +92,7 @@ function fill(i){ // bara aktuell sida har widgets laddade (sparar minne)
   SLIDES[i].syms.slice(0,4).forEach(function(s,k){
     var t=document.createElement('div');t.className='tile';t.style.animationDelay=(k*0.08)+'s';
     var f=document.createElement('iframe');f.scrolling='no';
-    f.src=tv('single-quote',{symbol:s,width:'100%',isTransparent:true,colorTheme:'light',locale:'sv'});
+    f.src=tv('symbol-info',{symbol:s,width:'100%',isTransparent:true,colorTheme:'light',locale:'sv'});
     t.appendChild(f);d.appendChild(t);});
 }
 var cur=-1;
