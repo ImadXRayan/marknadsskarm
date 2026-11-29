@@ -13,18 +13,18 @@
   @keyframes rise{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(-760px) rotate(360deg)}}
 
   /* vänster: priser */
-  #left{position:absolute;z-index:2;top:0;left:0;bottom:0;width:56%;padding:10px 8px 10px 12px;display:flex;flex-direction:column}
+  #left{position:absolute;z-index:2;top:0;left:0;bottom:0;width:33%;padding:10px 8px 10px 12px;display:flex;flex-direction:column}
   #head{height:54px;display:flex;align-items:center;justify-content:space-between}
-  #title{display:flex;align-items:center;gap:10px;font-size:30px;font-weight:800;text-shadow:none;color:#1d2340}
+  #title{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:800;text-shadow:none;color:#1d2340}
   #emoji{font-size:34px;display:inline-block;animation:bounce 1.6s ease-in-out infinite}
   @keyframes bounce{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-6px) rotate(6deg)}}
   #title.pop{animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
   @keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
   #clock{text-align:right;line-height:1}
-  #time{font-size:40px;font-weight:700;letter-spacing:-1px}
+  #time{font-size:32px;font-weight:700;letter-spacing:-1px}
   #date{font-size:16px;opacity:.75;text-transform:capitalize}
   #main{position:relative;flex:1}
-  .slide{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px;
+  .slide{position:absolute;inset:0;display:grid;grid-template-columns:1fr;grid-template-rows:repeat(3,1fr);gap:8px;
      opacity:0;transform:translateX(50px) scale(.96);transition:opacity .8s,transform .8s cubic-bezier(.2,.9,.3,1.2);pointer-events:none}
   .slide.on{opacity:1;transform:none;pointer-events:auto}
   .slide.off{opacity:0;transform:translateX(-50px) scale(.96)}
@@ -32,7 +32,8 @@
      box-shadow:0 6px 20px rgba(60,40,120,.15);border-top:6px solid var(--c1);animation:tileIn .6s backwards}
   @keyframes tileIn{0%{transform:scale(.6) rotate(-4deg);opacity:0}100%{transform:none;opacity:1}}
   /* TradingView "single-quote": bara pris, ingen graf. Förstoras 1.2x */
-  .tile iframe{position:absolute;border:0;top:10px;left:6px;width:calc((100% - 12px)/1.1);height:200px;transform:scale(1.1);transform-origin:0 0}
+  .tile .inner{position:absolute;top:2px;left:4px;width:calc((100% - 8px)/.8);transform:scale(.8);transform-origin:0 0}
+  .tile .inner iframe{border:0}
   #foot{height:22px;display:flex;align-items:center;gap:8px}
   #dots{display:flex;gap:6px}
   .dot{width:8px;height:8px;border-radius:50%;background:rgba(29,35,64,.2);transition:all .4s}
@@ -41,21 +42,21 @@
   #barIn{height:100%;width:0;background:linear-gradient(90deg,var(--c1),var(--c2))}
 
   /* höger: nyheter (arabiska, höger-till-vänster) */
-  #right{position:absolute;z-index:2;top:10px;right:12px;bottom:10px;width:calc(44% - 16px);direction:rtl;
+  #right{position:absolute;z-index:2;top:10px;right:12px;bottom:10px;width:calc(67% - 16px);direction:rtl;
      border-radius:18px;background:rgba(255,255,255,.88);box-shadow:0 6px 24px rgba(60,40,120,.15);
      display:flex;flex-direction:column;overflow:hidden;font-family:"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,sans-serif}
   .sec{display:flex;flex-direction:column;min-height:0}
   #gen{flex:1.25}#eco{flex:1;border-top:2px solid rgba(29,35,64,.08)}
-  .sec h2{margin:0;padding:10px 14px 6px;font-size:25px;color:#3a2a8c;display:flex;align-items:center;gap:8px}
+  .sec h2{margin:0;padding:10px 16px 6px;font-size:28px;color:#3a2a8c;display:flex;align-items:center;gap:8px}
   .sec h2 .live{width:10px;height:10px;border-radius:50%;background:#ff4d6d;animation:pulse 1.4s infinite}
   #eco h2 .live{background:#12b76a}#eco h2{color:#0b7a4b}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,77,109,.7)}100%{box-shadow:0 0 0 10px rgba(255,77,109,0)}}
   .list{position:relative;flex:1;overflow:hidden;padding:0 12px}
   .news{padding:7px 10px;margin-bottom:6px;border-radius:12px;background:#f3f0ff;
-     font-size:21px;line-height:1.4;animation:newsIn .7s backwards;border-right:4px solid var(--c1)}
+     font-size:24px;line-height:1.4;animation:newsIn .7s backwards;border-right:4px solid var(--c1)}
   #eco .news{border-right-color:#12b76a;background:#ecfbf3}
-  .news.first{font-size:22px;font-weight:700}
-  .news small{display:block;font-size:15px;opacity:.6;margin-top:2px;font-weight:400}
+  .news.first{font-size:26px;font-weight:700}
+  .news small{display:block;font-size:16px;opacity:.6;margin-top:2px;font-weight:400}
   @keyframes newsIn{0%{transform:translateX(-40px);opacity:0}100%{transform:none;opacity:1}}
 </style></head><body>
 <div id="bg"></div>
@@ -89,17 +90,21 @@ SLIDES.forEach(function(){var d=document.createElement('div');d.className='slide
   var dot=document.createElement('div');dot.className='dot';dots.appendChild(dot);});
 function fill(i){ // bara aktuell sida har widgets laddade (sparar minne)
   var d=els[i];d.innerHTML='';
-  SLIDES[i].syms.slice(0,4).forEach(function(s,k){
+  SLIDES[i].syms.slice(0,3).forEach(function(s,k){
     var t=document.createElement('div');t.className='tile';t.style.animationDelay=(k*0.08)+'s';
-    var f=document.createElement('iframe');f.scrolling='no';
-    f.src=tv('symbol-info',{symbol:s,width:'100%',isTransparent:true,colorTheme:'light',locale:'sv'});
-    t.appendChild(f);d.appendChild(t);});
+    // officiellt TradingView-skript: namn överst, stort pris under
+    var inner=document.createElement('div');inner.className='inner tradingview-widget-container';
+    var w=document.createElement('div');w.className='tradingview-widget-container__widget';inner.appendChild(w);
+    var sc=document.createElement('script');sc.async=true;
+    sc.src='https://s3.tradingview.com/external-embedding/embed-widget-symbol-info.js';
+    sc.textContent=JSON.stringify({symbol:s,width:'100%',locale:'sv',colorTheme:'light',isTransparent:true});
+    inner.appendChild(sc);t.appendChild(inner);d.appendChild(t);});
 }
 var cur=-1;
 function spawnFloats(chars){var a=Array.from(chars);
   for(var i=0;i<6;i++){(function(i){setTimeout(function(){
     var e=document.createElement('div');e.className='float';e.textContent=a[i%a.length];
-    e.style.left=(3+Math.random()*50)+'%';var dur=9+Math.random()*7;e.style.animationDuration=dur+'s';
+    e.style.left=(2+Math.random()*28)+'%';var dur=9+Math.random()*7;e.style.animationDuration=dur+'s';
     e.style.fontSize=(20+Math.random()*22)+'px';document.body.appendChild(e);
     setTimeout(function(){e.remove()},dur*1000);},i*SEC*1000/6);})(i);}}
 function show(n){
@@ -129,8 +134,8 @@ function render(key,id,count){
   box.innerHTML=html;
 }
 function rotate(){ // visa nästa omgång rubriker
-  render('general','gen',2);render('economy','eco',2);
-  pos.general=(pos.general+2)%Math.max(1,NEWS.general.length);
+  render('general','gen',3);render('economy','eco',2);
+  pos.general=(pos.general+3)%Math.max(1,NEWS.general.length);
   pos.economy=(pos.economy+2)%Math.max(1,NEWS.economy.length);
 }
 function loadNews(){var x=new XMLHttpRequest();x.open('GET','news.json?t='+Date.now());
